@@ -1,0 +1,1205 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Laboratório interativo de Estruturas de Dados: Lista Sequencial Estática de Pedidos em Linguagem C.">
+  <title>Lista Sequencial Estática · Pedidos | Grupo 6</title>
+  <style>
+    :root {
+      --bg: #FFFFFF;
+      --surface: #FFFFFF;
+      --surface-alt: #F8FAFC;
+      --editor-bg: #0D1321;
+      --editor-bar: #162033;
+      --editor-text: #E2E8F0;
+      --editor-muted: #64748B;
+      --border: #475569;
+      --border-soft: #CBD5E1;
+      --text: #0F172A;
+      --text-secondary: #334155;
+      --accent: #003366;
+      --accent-hover: #002244;
+      --accent-text: #FFFFFF;
+      --accent-soft: #EFF6FF;
+
+      --stored-bg: #EFF6FF;
+      --stored-border: #2563EB;
+      --stored-text: #0F172A;
+
+      --inserted-bg: #DCFCE7;
+      --inserted-border: #16A34A;
+      --inserted-text: #052E16;
+
+      --removed-bg: #FEE2E2;
+      --removed-border: #DC2626;
+      --removed-text: #450A0A;
+
+      --moving-bg: #FEF3C7;
+      --moving-border: #D97706;
+      --moving-text: #451A03;
+
+      --empty-bg: #F8FAFC;
+      --empty-border: #94A3B8;
+
+      --line-highlight: rgba(250, 204, 21, 0.24);
+      --line-highlight-border: #FACC15;
+      --line-highlight-text: #FEF9C3;
+
+      --shadow: 0 4px 14px rgba(15, 23, 42, 0.08);
+      --radius: 12px;
+      --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      --font-mono: "JetBrains Mono", "Fira Code", Consolas, monospace;
+    }
+
+    body[data-theme="dark"] {
+      --bg: #0F172A;
+      --surface: #111827;
+      --surface-alt: #1E293B;
+      --editor-bg: #0B101B;
+      --editor-bar: #162033;
+      --editor-text: #F8FAFC;
+      --editor-muted: #94A3B8;
+      --border: #475569;
+      --border-soft: #334155;
+      --text: #F8FAFC;
+      --text-secondary: #CBD5E1;
+      --accent: #38BDF8;
+      --accent-hover: #0284C7;
+      --accent-text: #061220;
+      --accent-soft: rgba(56, 189, 248, 0.16);
+
+      --stored-bg: #172554;
+      --stored-border: #60A5FA;
+      --stored-text: #F8FAFC;
+
+      --inserted-bg: rgba(22, 163, 74, 0.28);
+      --inserted-border: #4ADE80;
+      --inserted-text: #F0FDF4;
+
+      --removed-bg: rgba(220, 38, 38, 0.28);
+      --removed-border: #F87171;
+      --removed-text: #FEF2F2;
+
+      --moving-bg: rgba(217, 119, 6, 0.30);
+      --moving-border: #FBBF24;
+      --moving-text: #FFFBEB;
+
+      --empty-bg: #0F172A;
+      --empty-border: #475569;
+
+      --line-highlight: rgba(250, 204, 21, 0.24);
+      --line-highlight-border: #FACC15;
+      --line-highlight-text: #FFFFFF;
+
+      --shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 15px;
+      line-height: 1.45;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .topbar {
+      background: var(--surface);
+      border-bottom: 1.5px solid var(--border);
+      padding: 0.6rem 1.1rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.6rem;
+      position: sticky;
+      top: 0;
+      z-index: 60;
+    }
+
+    .brand { display: flex; align-items: center; gap: 0.65rem; }
+    .brand-mark {
+      width: 36px; height: 36px; border-radius: 9px;
+      background: var(--accent); color: var(--accent-text);
+      font-family: var(--font-mono); font-weight: 800;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .brand strong { font-size: 0.98rem; font-weight: 800; display: block; }
+    .brand small { font-size: 0.78rem; color: var(--text-secondary); display: block; }
+
+    .top-actions { display: flex; flex-wrap: wrap; gap: 0.45rem; }
+
+    .btn {
+      height: 35px; padding: 0 0.78rem; border-radius: 8px;
+      border: 1.5px solid var(--border); background: var(--surface-alt);
+      color: var(--text); font-size: 0.83rem; font-weight: 700;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 0.35rem;
+    }
+    .btn:hover:not(:disabled) { border-color: var(--accent); background: var(--accent-soft); }
+    .btn:disabled { opacity: 0.42; cursor: not-allowed; }
+    .btn.primary { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+    .btn.primary:hover:not(:disabled) { background: var(--accent-hover); }
+
+    .team-drawer {
+      background: var(--surface-alt); border-bottom: 1.5px solid var(--border);
+      padding: 0.85rem 1.1rem; display: none;
+    }
+    .team-drawer.open { display: block; }
+    .team-drawer-grid {
+      max-width: 1560px; margin: 0 auto;
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.85rem;
+    }
+    @media (max-width: 960px) { .team-drawer-grid { grid-template-columns: 1fr; } }
+    .drawer-card {
+      background: var(--surface); border: 1.5px solid var(--border);
+      border-radius: 10px; padding: 0.75rem 0.95rem; font-size: 0.85rem;
+    }
+    .drawer-card h3 { font-size: 0.88rem; font-weight: 800; margin-bottom: 0.4rem; }
+    .drawer-card ul { list-style: none; display: flex; flex-direction: column; gap: 0.28rem; }
+
+    .shell { display: flex; flex: 1; max-width: 1720px; width: 100%; margin: 0 auto; }
+
+    .sidebar {
+      width: 252px; flex-shrink: 0; background: var(--surface);
+      border-right: 1.5px solid var(--border); padding: 0.85rem 0.7rem;
+      position: sticky; top: 56px; height: calc(100vh - 56px); overflow-y: auto;
+      display: flex; flex-direction: column; gap: 0.85rem;
+    }
+    .shell.sidebar-collapsed .sidebar { display: none; }
+
+    .nav-group-title {
+      font-size: 0.7rem; font-weight: 800; text-transform: uppercase;
+      letter-spacing: 0.05em; color: var(--text-secondary); margin-bottom: 0.3rem;
+    }
+    .nav-stack { display: flex; flex-direction: column; gap: 0.24rem; }
+    .nav-btn {
+      width: 100%; text-align: left; background: var(--surface-alt); color: var(--text);
+      border: 1.5px solid var(--border-soft); border-radius: 8px;
+      padding: 0.44rem 0.65rem; font-size: 0.83rem; font-weight: 700; cursor: pointer;
+    }
+    .nav-btn.active { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+
+    .sub-modes {
+      display: flex; flex-direction: column; gap: 0.22rem;
+      margin: 0.2rem 0 0.3rem 0.55rem; padding-left: 0.55rem;
+      border-left: 2px solid var(--border);
+    }
+    .mode-btn {
+      background: var(--surface); color: var(--text-secondary);
+      border: 1.5px solid var(--border-soft); border-radius: 7px;
+      padding: 0.36rem 0.58rem; font-size: 0.79rem; font-weight: 700;
+      cursor: pointer; text-align: left;
+    }
+    .mode-btn.active { background: var(--accent-soft); color: var(--text); border-color: var(--accent); font-weight: 800; }
+
+    .main {
+      flex: 1; min-width: 0; padding: 1rem 1.2rem 1.6rem;
+      display: flex; flex-direction: column; gap: 0.9rem;
+    }
+
+    .intro-row {
+      display: flex; flex-wrap: wrap; justify-content: space-between;
+      align-items: flex-end; gap: 0.6rem;
+    }
+    .eyebrow { font-size: 0.72rem; font-weight: 800; text-transform: uppercase; color: var(--accent); }
+    .intro-row h1 { font-size: 1.32rem; font-weight: 800; line-height: 1.15; }
+    .intro-row p { font-size: 0.88rem; color: var(--text-secondary); }
+
+    .meta-pills { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+    .pill {
+      background: var(--surface-alt); border: 1.5px solid var(--border);
+      font-family: var(--font-mono); font-size: 0.78rem; font-weight: 700;
+      padding: 0.26rem 0.62rem; border-radius: 999px;
+    }
+    .pill.accent-pill { background: var(--accent); color: var(--accent-text); font-family: var(--font-sans); }
+
+    /* EQUILÍBRIO LADO A LADO (CÓDIGO E VISUALIZAÇÃO COMPACTA) */
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(380px, 1.05fr) minmax(380px, 1fr);
+      gap: 1rem;
+      align-items: stretch;
+    }
+    @media (max-width: 1140px) {
+      .workspace { grid-template-columns: 1fr; }
+      .sidebar { position: static; width: 100%; height: auto; border-right: none; border-bottom: 1.5px solid var(--border); }
+      .shell { flex-direction: column; }
+    }
+
+    .panel {
+      background: var(--surface); border: 1.5px solid var(--border);
+      border-radius: var(--radius); padding: 0.95rem 1.05rem; box-shadow: var(--shadow);
+      display: flex; flex-direction: column; gap: 0.72rem;
+    }
+
+    .panel-heading { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; }
+    .panel-kicker { font-size: 0.68rem; font-weight: 800; text-transform: uppercase; color: var(--text-secondary); display: block; }
+    .panel-heading h2 { font-size: 1.02rem; font-weight: 800; }
+    .tag {
+      font-family: var(--font-mono); font-size: 0.74rem; font-weight: 800;
+      padding: 0.24rem 0.55rem; border-radius: 7px;
+      background: var(--accent); color: var(--accent-text);
+    }
+
+    .editor-shell {
+      background: var(--editor-bg); border: 1.5px solid var(--border);
+      border-radius: 9px; overflow: hidden; flex: 1; display: flex; flex-direction: column;
+    }
+    .editor-bar {
+      background: var(--editor-bar); color: var(--editor-text);
+      padding: 0.42rem 0.75rem; display: flex; justify-content: space-between;
+      font-family: var(--font-mono); font-size: 0.78rem; font-weight: 700;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.25);
+    }
+    .code-box {
+      padding: 0.35rem 0; height: 390px; overflow: auto;
+      font-family: var(--font-mono); font-size: 0.8rem; line-height: 1.48;
+    }
+    .code-line {
+      display: flex; align-items: baseline; padding: 0.08rem 0.7rem;
+      border-left: 3.5px solid transparent;
+    }
+    .code-line.clickable { cursor: pointer; }
+    .code-line.clickable:hover:not(.active) { background: rgba(148, 163, 184, 0.12); }
+    .code-line.active {
+      background: var(--line-highlight);
+      border-left-color: var(--line-highlight-border);
+      color: var(--line-highlight-text);
+      font-weight: 800;
+    }
+    .line-num { width: 2.2rem; flex-shrink: 0; color: var(--editor-muted); user-select: none; font-size: 0.73rem; }
+    .line-content { white-space: pre; color: var(--editor-text); }
+    .tok-kw { color: #C084FC; font-weight: 700; }
+    .tok-type { color: #38BDF8; font-weight: 700; }
+    .tok-str { color: #34D399; }
+    .tok-num { color: #FBBF24; }
+    .tok-prep { color: #F472B6; }
+    .tok-com { color: #64748B; font-style: italic; }
+
+    .explanation {
+      background: var(--surface-alt); border: 1.5px solid var(--border-soft);
+      border-radius: 9px; padding: 0.65rem 0.8rem;
+      display: flex; gap: 0.6rem; align-items: flex-start;
+    }
+    .explain-icon {
+      width: 22px; height: 22px; border-radius: 50%; flex-shrink: 0;
+      background: var(--accent); color: var(--accent-text);
+      font-family: var(--font-mono); font-size: 0.78rem; font-weight: 800;
+      display: inline-flex; align-items: center; justify-content: center;
+    }
+    .explanation strong { display: block; font-size: 0.88rem; font-weight: 800; }
+    .explanation p { font-size: 0.84rem; color: var(--text-secondary); }
+
+    /* QUADRO DIREITO COMPACTO E LIMPO */
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; }
+    .stat { background: var(--surface-alt); border: 1.5px solid var(--border-soft); border-radius: 8px; padding: 0.45rem 0.65rem; }
+    .stat span { display: block; font-size: 0.7rem; color: var(--text-secondary); font-weight: 700; }
+    .stat strong { font-family: var(--font-mono); font-size: 1.08rem; font-weight: 800; }
+
+    .context-strip {
+      border-radius: 8px; padding: 0.48rem 0.75rem; border: 1.5px solid var(--border);
+      display: flex; justify-content: space-between; align-items: center; gap: 0.5rem;
+      font-size: 0.82rem; font-weight: 700;
+    }
+    .context-strip.insert { background: var(--inserted-bg); border-color: var(--inserted-border); color: var(--inserted-text); }
+    .context-strip.remove { background: var(--removed-bg); border-color: var(--removed-border); color: var(--removed-text); }
+    .context-strip.info { background: var(--surface-alt); border-color: var(--border-soft); color: var(--text); }
+    .context-strip small { font-family: var(--font-mono); font-weight: 800; }
+
+    .execution-details { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.42rem; }
+    .execution-details > div { background: var(--surface-alt); border: 1.5px solid var(--border-soft); border-radius: 8px; padding: 0.38rem 0.55rem; }
+    .execution-details span { font-size: 0.66rem; color: var(--text-secondary); font-weight: 700; display: block; }
+    .execution-details strong { font-family: var(--font-mono); font-size: 0.78rem; font-weight: 800; }
+
+    .vector-area {
+      background: var(--surface-alt); border: 1.5px solid var(--border-soft);
+      border-radius: 10px; padding: 0.65rem; display: flex; flex-direction: column; gap: 0.5rem;
+    }
+    .vector { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.5rem; }
+    @media (max-width: 720px) { .vector { grid-template-columns: repeat(2, 1fr); } }
+
+    .slot {
+      border-radius: 9px; padding: 0.52rem; border: 2px solid var(--border);
+      background: var(--surface); min-height: 132px;
+      display: flex; flex-direction: column; justify-content: space-between;
+      will-change: transform;
+    }
+    .slot.stored { background: var(--stored-bg); border-color: var(--stored-border); color: var(--stored-text); }
+    .slot.inserted { background: var(--inserted-bg); border-color: var(--inserted-border); color: var(--inserted-text); }
+    .slot.removed { background: var(--removed-bg); border-color: var(--removed-border); color: var(--removed-text); }
+    .slot.moving { background: var(--moving-bg); border-color: var(--moving-border); color: var(--moving-text); }
+    .slot.empty { background: var(--empty-bg); border-style: dashed; border-color: var(--empty-border); }
+
+    .slot-head {
+      display: flex; justify-content: space-between; align-items: center;
+      padding-bottom: 0.25rem; border-bottom: 1px solid var(--border-soft);
+      font-family: var(--font-mono); font-size: 0.72rem; font-weight: 800;
+    }
+    .slot-id { background: var(--accent); color: var(--accent-text); padding: 0.08rem 0.34rem; border-radius: 4px; }
+    .slot-client { font-weight: 800; font-size: 0.8rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .slot-meta { font-family: var(--font-mono); font-size: 0.7rem; font-weight: 700; display: flex; justify-content: space-between; }
+    .status-chip {
+      margin-top: 0.2rem; padding: 0.1rem 0.3rem; border-radius: 5px;
+      font-family: var(--font-mono); font-size: 0.68rem; font-weight: 800;
+      background: var(--surface); border: 1px solid var(--border); color: var(--text); text-align: center;
+    }
+    .shift-badge {
+      margin-top: 0.18rem; padding: 0.08rem 0.3rem; border-radius: 5px;
+      font-family: var(--font-mono); font-size: 0.66rem; font-weight: 800;
+      background: var(--accent); color: var(--accent-text); text-align: center;
+    }
+    .slot-empty-body { flex: 1; display: flex; align-items: center; justify-content: center; color: var(--text-secondary); font-size: 0.78rem; font-weight: 700; }
+
+    .pointer-row { display: flex; justify-content: space-between; font-size: 0.78rem; font-weight: 800; }
+    .pointer-value { color: var(--accent); font-family: var(--font-mono); }
+
+    .controls { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.45rem; }
+    .control-group { display: flex; flex-wrap: wrap; align-items: center; gap: 0.38rem; }
+    .select-control, .toggle-continuous {
+      height: 35px; padding: 0 0.55rem; border-radius: 8px; border: 1.5px solid var(--border);
+      background: var(--surface-alt); color: var(--text); font-size: 0.8rem; font-weight: 700;
+      display: inline-flex; align-items: center; gap: 0.3rem; cursor: pointer;
+    }
+
+    .progress-row { display: flex; align-items: center; gap: 0.6rem; }
+    .progress-track { flex: 1; height: 8px; border-radius: 999px; background: var(--surface-alt); border: 1px solid var(--border); overflow: hidden; }
+    #progressBar { height: 100%; width: 0%; background: var(--accent); transition: width 0.2s ease; }
+    #progressText { font-family: var(--font-mono); font-size: 0.78rem; font-weight: 800; }
+
+    .bottom-row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.85rem; }
+    @media (max-width: 768px) { .bottom-row { grid-template-columns: 1fr; } }
+    .concept-card { background: var(--surface); border: 1.5px solid var(--border-soft); border-radius: 10px; padding: 0.75rem 0.95rem; }
+    .concept-card strong { display: block; font-size: 0.88rem; font-weight: 800; }
+    .concept-card p { font-size: 0.82rem; color: var(--text-secondary); }
+  </style>
+</head>
+<body data-theme="light">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">LP</div>
+      <div>
+        <strong>LP · Lista Sequencial Estática de Pedidos (MAX = 4)</strong>
+        <small>Grupo 6 · Carlos Henrique, Daniel Pereira Leite, Francisco Welves e Marcos Idalino</small>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button class="btn primary" id="toggleSidebarBtn" type="button">☰ Ocultar Menu</button>
+      <button class="btn" id="toggleTeamBtn" type="button">Equipe &amp; Arquivos</button>
+      <button class="btn" id="themeBtn" type="button">☾ Tema Escuro</button>
+      <button class="btn" id="fullscreenBtn" type="button">⛶ Tela Cheia</button>
+    </div>
+  </header>
+
+  <section class="team-drawer" id="teamDrawer">
+    <div class="team-drawer-grid">
+      <div class="drawer-card">
+        <h3>Integrantes</h3>
+        <ul>
+          <li>Carlos Henrique</li>
+          <li>Daniel Pereira Leite</li>
+          <li>Francisco Welves</li>
+          <li>Marcos Idalino de Sousa Filho</li>
+        </ul>
+      </div>
+      <div class="drawer-card">
+        <h3>Arquivos em C Preservados</h3>
+        <ul>
+          <li><strong>ListaPedido.h:</strong> struct Pedido, struct lista, protótipos e auxiliares.</li>
+          <li><strong>ListaPedido.c:</strong> TAD, imprime_pedido, imprime_lista e relatorio_faturamento.</li>
+          <li><strong>main.c:</strong> fgets, validações, opções 1–6 e menu ASCII.</li>
+        </ul>
+      </div>
+      <div class="drawer-card">
+        <h3>Regras de Negócio</h3>
+        <ul>
+          <li>Chave primária única (&gt; 0) e sem duplicatas.</li>
+          <li>Faturamento soma apenas status <code>'E'</code>.</li>
+          <li>Bloqueio de lista cheia (4/4), vazia (0/4) e posições inválidas.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <div class="shell" id="shell">
+    <aside class="sidebar" id="sidebar">
+      <div>
+        <div class="nav-group-title">Contrato &amp; Base</div>
+        <div class="nav-stack">
+          <button class="nav-btn active" data-section="estruturaH">01 Estrutura (.h)</button>
+          <button class="nav-btn" data-section="criaLista">02 cria_lista()</button>
+          <button class="nav-btn" data-section="estadoO1">03 Estado O(1)</button>
+          <button class="nav-btn" data-section="liberaLista">04 libera_lista()</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="nav-group-title">Inserção</div>
+        <div class="nav-stack">
+          <button class="nav-btn" data-section="insercao">05 Inserção</button>
+          <div class="sub-modes" id="insercaoModes">
+            <button class="mode-btn active" data-mode="inicio">Inserir no início</button>
+            <button class="mode-btn" data-mode="final">Inserir no final</button>
+            <button class="mode-btn" data-mode="posicao">Inserir por posição</button>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="nav-group-title">Remoção</div>
+        <div class="nav-stack">
+          <button class="nav-btn" data-section="remocao">06 Remoção</button>
+          <div class="sub-modes" id="remocaoModes">
+            <button class="mode-btn active" data-mode="inicio">Remover do início</button>
+            <button class="mode-btn" data-mode="final">Remover do final</button>
+            <button class="mode-btn" data-mode="posicao">Remover por posição</button>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="nav-group-title">Consultas &amp; Main.c</div>
+        <div class="nav-stack">
+          <button class="nav-btn" data-section="buscar">07 Buscar Pedido</button>
+          <button class="nav-btn" data-section="listarStatus">08 Listar &amp; Status</button>
+          <button class="nav-btn" data-section="faturamento">09 Faturamento</button>
+          <button class="nav-btn" data-section="leituraSegura">10 Leitura &amp; Menu</button>
+          <button class="nav-btn" data-section="casosBorda">11 Testes de Erro</button>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <section class="intro-row">
+        <div>
+          <p class="eyebrow" id="sectionEyebrow"></p>
+          <h1 id="sectionTitle"></h1>
+          <p id="sectionDescription"></p>
+        </div>
+        <div class="meta-pills">
+          <span class="pill accent-pill" id="sectionTagPill"></span>
+          <span class="pill" id="complexity"></span>
+          <span class="pill">MAX = 4</span>
+        </div>
+      </section>
+
+      <section class="workspace">
+        <article class="panel">
+          <div class="panel-heading">
+            <div>
+              <span class="panel-kicker">CÓDIGO ORIGINAL</span>
+              <h2>Código em C</h2>
+            </div>
+            <span class="tag" id="fileTag"></span>
+          </div>
+
+          <div class="editor-shell">
+            <div class="editor-bar">
+              <span id="functionName"></span>
+              <span id="lineCounter">Etapa 1 / 1</span>
+            </div>
+            <pre class="code-box" id="codeBox"><code id="codeLines"></code></pre>
+          </div>
+
+          <div class="explanation">
+            <span class="explain-icon">i</span>
+            <div>
+              <strong id="stepTitle"></strong>
+              <p id="stepExplanation"></p>
+            </div>
+          </div>
+        </article>
+
+        <article class="panel">
+          <div class="panel-heading">
+            <div>
+              <span class="panel-kicker">VETOR CONTÍGUO</span>
+              <h2>Visualização gráfica</h2>
+            </div>
+            <span class="tag" id="statusLabel"></span>
+          </div>
+
+          <div class="stats">
+            <div class="stat"><span>Quantidade (qtd)</span><strong id="qtdValue">0</strong></div>
+            <div class="stat"><span>Capacidade (MAX)</span><strong id="maxValue">4</strong></div>
+            <div class="stat"><span>Livres</span><strong id="freeValue">4</strong></div>
+          </div>
+
+          <div class="context-strip info" id="contextStrip">
+            <span id="contextText"></span>
+            <small id="contextMeta"></small>
+          </div>
+
+          <div class="execution-details">
+            <div><span>Contador / Índice</span><strong id="iValue">—</strong></div>
+            <div><span>Origem</span><strong id="sourceValue">—</strong></div>
+            <div><span>Destino</span><strong id="targetValue">—</strong></div>
+            <div><span>Estado</span><strong id="moveValue">—</strong></div>
+          </div>
+
+          <div class="vector-area">
+            <div class="vector" id="vector"></div>
+            <div class="pointer-row">
+              <span id="vectorHint"></span>
+              <span class="pointer-value" id="qtdPointer"></span>
+            </div>
+          </div>
+
+          <div class="controls">
+            <div class="control-group">
+              <button class="btn" id="resetBtn" type="button">↺ Reiniciar</button>
+              <button class="btn primary" id="playBtn" type="button">▶ Animar</button>
+              <select class="select-control" id="speedSelect">
+                <option value="1600">0.7x</option>
+                <option value="1100" selected>1.0x</option>
+                <option value="650">1.6x</option>
+              </select>
+              <label class="toggle-continuous">
+                <input type="checkbox" id="continuousToggle" checked>
+                Contínuo
+              </label>
+            </div>
+            <div class="control-group">
+              <button class="btn" id="backBtn" type="button" disabled>← Anterior</button>
+              <button class="btn" id="nextBtn" type="button">Próximo →</button>
+            </div>
+          </div>
+
+          <div class="progress-row">
+            <div class="progress-track"><div id="progressBar"></div></div>
+            <span id="progressText">1 / 1</span>
+          </div>
+        </article>
+      </section>
+
+      <section class="bottom-row">
+        <div class="concept-card">
+          <strong id="concept1Title"></strong>
+          <p id="concept1Text"></p>
+        </div>
+        <div class="concept-card">
+          <strong id="concept2Title"></strong>
+          <p id="concept2Text"></p>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const MAX = 4;
+    const P101 = { uid: "p101", numero_pedido: 101, cliente: "Ana Souza", valor_total: 150.90, status_envio: "E", qtd_itens: 3 };
+    const P102 = { uid: "p102", numero_pedido: 102, cliente: "Bruno Lima", valor_total: 89.50, status_envio: "P", qtd_itens: 1 };
+    const P103 = { uid: "p103", numero_pedido: 103, cliente: "Carla Dias", valor_total: 300.00, status_envio: "E", qtd_itens: 2 };
+    const P104 = { uid: "p104", numero_pedido: 104, cliente: "Daniel Alves", valor_total: 220.00, status_envio: "C", qtd_itens: 4 };
+
+    // Códigos completos e fiéis aos arquivos enviados (comentários redundantes removidos)
+    const CODE = {
+      header: [
+        "#ifndef LISTA_PEDIDO_H",
+        "#define LISTA_PEDIDO_H",
+        "#define MAX 4",
+        "typedef struct {",
+        "    int numero_pedido;",
+        "    char cliente[60];",
+        "    float valor_total;",
+        "    char status_envio;",
+        "    int qtd_itens;",
+        "} Pedido;",
+        "struct lista {",
+        "    int qtd;",
+        "    Pedido dados[MAX];",
+        "};",
+        "typedef struct lista Lista;",
+        "Lista *cria_lista();",
+        "void libera_lista(Lista *li);",
+        "int tamanho_lista(Lista *li);",
+        "int lista_vazia(Lista *li);",
+        "int lista_cheia(Lista *li);",
+        "int insere_lista(Lista *li, int pos, Pedido ped);",
+        "int remove_lista(Lista *li, int pos);",
+        "int busca_por_pedido(Lista *li, int numero_pedido);",
+        "void imprime_lista(Lista *li);",
+        "void relatorio_faturamento(Lista *li);",
+        "const char *descricao_status(char status);",
+        "void imprime_pedido(Pedido ped);",
+        "#endif"
+      ],
+      criaLista: [
+        "Lista *cria_lista() {",
+        "    Lista *li = (Lista *)malloc(sizeof(Lista));",
+        "    if (li != NULL) {",
+        "        li->qtd = 0;",
+        "    }",
+        "    return li;",
+        "}"
+      ],
+      estadoO1: [
+        "int tamanho_lista(Lista *li) {",
+        "    if (li == NULL) return -1;",
+        "    return li->qtd;",
+        "}",
+        "int lista_vazia(Lista *li) {",
+        "    if (li == NULL) return -1;",
+        "    return (li->qtd == 0);",
+        "}",
+        "int lista_cheia(Lista *li) {",
+        "    if (li == NULL) return -1;",
+        "    return (li->qtd == MAX);",
+        "}"
+      ],
+      liberaLista: [
+        "void libera_lista(Lista *li) {",
+        "    if (li != NULL) {",
+        "        free(li);",
+        "    }",
+        "}",
+        "libera_lista(li);",
+        "li = NULL;"
+      ],
+      insere: [
+        "int insere_lista(Lista *li, int pos, Pedido ped) {",
+        "    if (li == NULL || lista_cheia(li)) return 0;",
+        "    if (pos < 0 || pos > li->qtd) return 0;",
+        "    if (busca_por_pedido(li, ped.numero_pedido) != -1) return 0;",
+        "    for (int i = li->qtd - 1; i >= pos; i--) {",
+        "        li->dados[i + 1] = li->dados[i];",
+        "    }",
+        "    li->dados[pos] = ped;",
+        "    li->qtd++;",
+        "    return 1;",
+        "}"
+      ],
+      remove: [
+        "int remove_lista(Lista *li, int pos) {",
+        "    if (li == NULL || lista_vazia(li)) return 0;",
+        "    if (pos < 0 || pos >= li->qtd) return 0;",
+        "    for (int i = pos; i < li->qtd - 1; i++) {",
+        "        li->dados[i] = li->dados[i + 1];",
+        "    }",
+        "    li->qtd--;",
+        "    return 1;",
+        "}"
+      ],
+      buscar: [
+        "int busca_por_pedido(Lista *li, int numero_pedido) {",
+        "    if (li == NULL) return -1;",
+        "    for (int i = 0; i < li->qtd; i++) {",
+        "        if (li->dados[i].numero_pedido == numero_pedido) return i;",
+        "    }",
+        "    return -1;",
+        "}"
+      ],
+      listarStatus: [
+        "const char *descricao_status(char status) {",
+        "    switch (status) {",
+        "        case 'P': return \"Pendente\";",
+        "        case 'E': return \"Enviado\";",
+        "        case 'C': return \"Cancelado\";",
+        "        default: return \"Desconhecido\";",
+        "    }",
+        "}",
+        "void imprime_pedido(Pedido ped) {",
+        "    printf(\"  Numero do pedido : %d\\n\", ped.numero_pedido);",
+        "    printf(\"  Cliente          : %s\\n\", ped.cliente);",
+        "    printf(\"  Valor total      : R$ %.2f\\n\", ped.valor_total);",
+        "    printf(\"  Status de envio  : %c (%s)\\n\", ped.status_envio, descricao_status(ped.status_envio));",
+        "    printf(\"  Qtd. de itens    : %d\\n\", ped.qtd_itens);",
+        "}",
+        "void imprime_lista(Lista *li) {",
+        "    if (li == NULL || lista_vazia(li) == 1) return;",
+        "    for (int i = 0; i < li->qtd; i++) {",
+        "        printf(\"[%-3d] %-8d %-30.30s %12.2f %c-%-9s %6d\\n\", i + 1, li->dados[i].numero_pedido, li->dados[i].cliente, li->dados[i].valor_total, li->dados[i].status_envio, descricao_status(li->dados[i].status_envio), li->dados[i].qtd_itens);",
+        "    }",
+        "}"
+      ],
+      faturamento: [
+        "void relatorio_faturamento(Lista *li) {",
+        "    float faturamento = 0.0f;",
+        "    int qtd_enviados = 0, qtd_pendentes = 0, qtd_cancelados = 0;",
+        "    int idx_maior = 0;",
+        "    for (int i = 0; i < li->qtd; i++) {",
+        "        if (li->dados[i].status_envio == 'E') { faturamento += li->dados[i].valor_total; qtd_enviados++; }",
+        "        else if (li->dados[i].status_envio == 'P') qtd_pendentes++;",
+        "        else if (li->dados[i].status_envio == 'C') qtd_cancelados++;",
+        "        if (li->dados[i].valor_total > li->dados[idx_maior].valor_total) idx_maior = i;",
+        "    }",
+        "    imprime_pedido(li->dados[idx_maior]);",
+        "}"
+      ],
+      leituraSegura: [
+        "void ler_linha(char *destino, int tamanho) { if (fgets(destino, tamanho, stdin) == NULL) exit(0); }",
+        "int ler_inteiro(const char *mensagem) { return (int)strtol(buffer, &fim, 10); }",
+        "float ler_real(const char *mensagem) { /* ',' -> '.' */ return strtof(buffer, &fim); }",
+        "char ler_status(const char *mensagem) { /* P, E, C */ return status; }",
+        "void ler_cliente(char *destino, int tamanho) { /* letras e espacos */ }",
+        "int ler_confirmacao(const char *mensagem) { return resp == 'S'; }",
+        "void opcao_inserir(Lista *li) { Pedido ped = ler_dados_pedido(li); insere_lista(li, posicao, ped); }",
+        "void opcao_remover(Lista *li) { if (!ler_confirmacao(\"Confirma a exclusao? (S/N): \")) return; remove_lista(li, posicao); }",
+        "void opcao_buscar(Lista *li) { int posicao = busca_por_pedido(li, numero); }",
+        "void opcao_consultar_tamanho(Lista *li) { printf(\"Quantidade: %d / %d\\n\", tamanho_lista(li), MAX); }",
+        "void imprime_menu(void) { /* [1]..[6] e [0] Sair */ }"
+      ],
+      casosBorda: [
+        "if (li == NULL || lista_cheia(li)) return 0;",
+        "if (pos < 0 || pos > li->qtd) return 0;",
+        "if (busca_por_pedido(li, ped.numero_pedido) != -1) return 0;",
+        "if (li == NULL || lista_vazia(li)) return 0;"
+      ]
+    };
+
+    const ORDER = [
+      "estruturaH", "criaLista", "estadoO1", "liberaLista",
+      "insercao", "remocao", "buscar", "listarStatus",
+      "faturamento", "leituraSegura", "casosBorda"
+    ];
+
+    const SECTIONS = {
+      estruturaH: {
+        eyebrow: "SEÇÃO 01 · LISTAPEDIDO.H", tag: "01 · Estrutura", file: "ListaPedido.h",
+        fn: "Contrato completo do TAD", status: "Definições", complexity: "O(1)",
+        title: "Contrato do TAD e Registro Pedido",
+        description: "Estrutura completa com 5 campos, vetor dados[4] e todos os protótipos.",
+        code: CODE.header,
+        context: { kind: "info", text: "struct Pedido (5 campos) + struct lista (qtd + dados[4])", meta: "12 protótipos" },
+        concepts: [
+          { title: "Contiguidade", text: "Todos os pedidos ficam em um único bloco de memória." },
+          { title: "Navegação", text: "Use ← e → ou clique nas linhas destacadas." }
+        ],
+        steps: [
+          { line: 3, title: "MAX = 4", text: "Define o limite fixo de 4 pedidos no vetor.", qtd: 3, vec: [P101, P102, P103, null], states: ["stored", "stored", "stored", "empty"], d: ["0..3", "MAX", "dados[4]", "Fixo"] },
+          { line: 4, title: "typedef struct Pedido", text: "Agrupa numero_pedido, cliente, valor_total, status_envio e qtd_itens.", qtd: 3, vec: [P101, P102, P103, null], states: ["inserted", "stored", "stored", "empty"], d: ["5 campos", "Pedido", "Registro", "Ativo"] },
+          { line: 11, title: "struct lista", text: "Guarda qtd e o vetor contíguo dados[MAX].", qtd: 3, vec: [P101, P102, P103, null], states: ["moving", "moving", "moving", "empty"], d: ["qtd=3", "Heap", "Lista", "Pronto"] }
+        ]
+      },
+      criaLista: {
+        eyebrow: "SEÇÃO 02 · LISTAPEDIDO.C", tag: "02 · cria_lista()", file: "ListaPedido.c",
+        fn: "Lista *cria_lista()", status: "Heap", complexity: "O(1)",
+        title: "Alocação e Inicialização",
+        description: "Aloca a struct no Heap e zera li->qtd.",
+        code: CODE.criaLista,
+        context: { kind: "info", text: "Alocação dinâmica via malloc()", meta: "li->qtd = 0" },
+        concepts: [
+          { title: "Guarda NULL", text: "Só acessa li->qtd após confirmar alocação." },
+          { title: "Estado inicial", text: "0/4 pedidos cadastrados." }
+        ],
+        steps: [
+          { line: 2, title: "malloc(sizeof(Lista))", text: "Reserva o bloco da lista no Heap.", qtd: 0, vec: [null, null, null, null], states: ["empty", "empty", "empty", "empty"], d: ["—", "malloc", "Lista *li", "Alocando"] },
+          { line: 4, title: "li->qtd = 0", text: "Zera o contador de elementos válidos.", qtd: 0, vec: [null, null, null, null], states: ["empty", "empty", "empty", "empty"], d: ["—", "0", "li->qtd", "Inicializado"] }
+        ]
+      },
+      estadoO1: {
+        eyebrow: "SEÇÃO 03 · LISTAPEDIDO.C", tag: "03 · Estado O(1)", file: "ListaPedido.c",
+        fn: "tamanho / vazia / cheia", status: "Consultas", complexity: "O(1)",
+        title: "Consultas de Estado em O(1)",
+        description: "Lê li->qtd diretamente sem percorrer o vetor.",
+        code: CODE.estadoO1,
+        context: { kind: "info", text: "Retorna -1 se li == NULL", meta: "Sem laço" },
+        concepts: [
+          { title: "Constante", text: "Não depende de MAX." },
+          { title: "Segurança", text: "Protege contra ponteiro nulo." }
+        ],
+        steps: [
+          { line: 3, title: "tamanho_lista", text: "Retorna li->qtd (3).", qtd: 3, vec: [P101, P102, P103, null], states: ["stored", "stored", "stored", "empty"], d: ["—", "li->qtd", "3", "OK"] },
+          { line: 11, title: "lista_cheia", text: "Compara qtd == MAX (4 == 4).", qtd: 4, vec: [P101, P102, P103, P104], states: ["moving", "moving", "moving", "moving"], d: ["4==4", "MAX", "1", "Cheia"] }
+        ]
+      },
+      liberaLista: {
+        eyebrow: "SEÇÃO 04 · LISTAPEDIDO.C", tag: "04 · libera_lista()", file: "ListaPedido.c + main.c",
+        fn: "void libera_lista(Lista *li)", status: "Limpeza", complexity: "O(1)",
+        title: "Liberação de Memória",
+        description: "Chama free(li) e anula o ponteiro no main.",
+        code: CODE.liberaLista,
+        context: { kind: "remove", text: "Encerramento seguro do Heap", meta: "li = NULL" },
+        concepts: [
+          { title: "Sem leak", text: "Libera o bloco inteiro com um free()." },
+          { title: "Sem dangling", text: "Evita reuso acidental após sair." }
+        ],
+        steps: [
+          { line: 3, title: "free(li)", text: "Devolve a estrutura ao Heap.", qtd: 3, vec: [P101, P102, P103, null], states: ["removed", "removed", "removed", "empty"], d: ["—", "li", "Heap", "Liberando"] },
+          { line: 7, title: "li = NULL", text: "Zera o ponteiro no main.c.", qtd: 0, vec: [null, null, null, null], states: ["empty", "empty", "empty", "empty"], d: ["—", "NULL", "li", "Limpo"] }
+        ]
+      },
+      insercao: {
+        eyebrow: "SEÇÃO 05 · INSERÇÃO", tag: "05 · Inserção", file: "ListaPedido.c",
+        fn: "insere_lista(li, pos, ped)", status: "Shift Direita", complexity: "O(n) / O(1)",
+        title: "Inserção de Pedidos",
+        description: "Início, final ou posição — exatamente as 3 modalidades do projeto.",
+        code: CODE.insere,
+        concepts: [
+          { title: "Ordem inversa", text: "Desloca de trás para frente para não sobrescrever." },
+          { title: "Chave única", text: "Bloqueia número de pedido repetido." }
+        ],
+        modes: {
+          inicio: {
+            context: { kind: "insert", text: "Novo: #104 Daniel Alves (R$ 220,00 · C)", meta: "pos = 0 (início)" },
+            steps: [
+              { line: 4, title: "Validações", text: "Lista não cheia (3/4) e #104 sem duplicata.", qtd: 3, vec: [P101, P102, P103, null], states: ["stored", "stored", "stored", "empty"], d: ["—", "#104", "[0]", "Validado"] },
+              { line: 6, title: "Shift [2] → [3]", text: "Move #103 para a direita.", qtd: 3, vec: [P101, P102, P103, { ...P103, uid: "p103_s" }], states: ["stored", "stored", "moving", "moving"], shift: { 3: "← [2]" }, d: ["i=2", "[2]", "[3]", "Shift"] },
+              { line: 6, title: "Shift [1] → [2]", text: "Move #102 para a direita.", qtd: 3, vec: [P101, P102, { ...P102, uid: "p102_s" }, P103], states: ["stored", "moving", "moving", "stored"], shift: { 2: "← [1]" }, d: ["i=1", "[1]", "[2]", "Shift"] },
+              { line: 6, title: "Shift [0] → [1]", text: "Move #101 para a direita, abrindo [0].", qtd: 3, vec: [P101, { ...P101, uid: "p101_s" }, P102, P103], states: ["empty", "moving", "stored", "stored"], shift: { 1: "← [0]" }, d: ["i=0", "[0]", "[1]", "Shift"] },
+              { line: 8, title: "dados[0] = ped", text: "Grava #104 no índice 0.", qtd: 3, vec: [P104, P101, P102, P103], states: ["inserted", "stored", "stored", "stored"], d: ["—", "#104", "[0]", "Inserido"] },
+              { line: 9, title: "qtd++", text: "Atualiza quantidade para 4/4.", qtd: 4, vec: [P104, P101, P102, P103], states: ["stored", "stored", "stored", "stored"], d: ["—", "3", "4", "Retorna 1"] }
+            ]
+          },
+          final: {
+            context: { kind: "insert", text: "Novo: #104 Daniel Alves (R$ 220,00 · C)", meta: "pos = qtd (final)" },
+            steps: [
+              { line: 4, title: "Validações", text: "Lista com 3/4 pedidos e #104 único.", qtd: 3, vec: [P101, P102, P103, null], states: ["stored", "stored", "stored", "empty"], d: ["—", "#104", "[3]", "Sem shift"] },
+              { line: 8, title: "dados[3] = ped", text: "Grava #104 diretamente no final.", qtd: 3, vec: [P101, P102, P103, P104], states: ["stored", "stored", "stored", "inserted"], d: ["—", "#104", "[3]", "Inserido"] },
+              { line: 9, title: "qtd++", text: "Atualiza quantidade para 4/4.", qtd: 4, vec: [P101, P102, P103, P104], states: ["stored", "stored", "stored", "stored"], d: ["—", "3", "4", "Retorna 1"] }
+            ]
+          },
+          posicao: {
+            context: { kind: "insert", text: "Novo: #104 Daniel Alves (R$ 220,00 · C)", meta: "pos = 1 (2ª posição)" },
+            steps: [
+              { line: 3, title: "Valida posição", text: "Posição 2 convertida para índice 1.", qtd: 3, vec: [P101, P102, P103, null], states: ["stored", "stored", "stored", "empty"], d: ["—", "Pos 2", "idx 1", "OK"] },
+              { line: 6, title: "Shift [2] → [3]", text: "Move #103 para a direita.", qtd: 3, vec: [P101, P102, P103, { ...P103, uid: "p103_s" }], states: ["stored", "stored", "moving", "moving"], shift: { 3: "← [2]" }, d: ["i=2", "[2]", "[3]", "Shift"] },
+              { line: 6, title: "Shift [1] → [2]", text: "Move #102 para a direita, abrindo [1].", qtd: 3, vec: [P101, P102, { ...P102, uid: "p102_s" }, P103], states: ["stored", "empty", "moving", "stored"], shift: { 2: "← [1]" }, d: ["i=1", "[1]", "[2]", "Shift"] },
+              { line: 8, title: "dados[1] = ped", text: "Grava #104 no índice 1.", qtd: 3, vec: [P101, P104, P102, P103], states: ["stored", "inserted", "stored", "stored"], d: ["—", "#104", "[1]", "Inserido"] },
+              { line: 9, title: "qtd++", text: "Atualiza quantidade para 4/4.", qtd: 4, vec: [P101, P104, P102, P103], states: ["stored", "stored", "stored", "stored"], d: ["—", "3", "4", "Retorna 1"] }
+            ]
+          }
+        }
+      },
+      remocao: {
+        eyebrow: "SEÇÃO 06 · REMOÇÃO", tag: "06 · Remoção", file: "ListaPedido.c",
+        fn: "remove_lista(li, pos)", status: "Shift Esquerda", complexity: "O(n) / O(1)",
+        title: "Remoção de Pedidos",
+        description: "Início, final ou posição — exatamente as 3 modalidades do projeto.",
+        code: CODE.remove,
+        concepts: [
+          { title: "Compactação", text: "Puxa elementos para a esquerda sem deixar buracos." },
+          { title: "Sem duplicatas", text: "qtd-- corta a borda ativa do vetor." }
+        ],
+        modes: {
+          inicio: {
+            context: { kind: "remove", text: "Alvo: #101 Ana Souza (idx 0)", meta: "Confirmado: S" },
+            steps: [
+              { line: 2, title: "Identifica #101", text: "Marca o primeiro pedido para remoção.", qtd: 3, vec: [P101, P102, P103, null], states: ["removed", "stored", "stored", "empty"], d: ["—", "[0]", "#101", "Alvo"] },
+              { line: 5, title: "Shift [1] → [0]", text: "Puxa #102 para a esquerda.", qtd: 3, vec: [P102, P102, P103, null], states: ["moving", "moving", "stored", "empty"], shift: { 0: "← [1]" }, d: ["i=0", "[1]", "[0]", "Shift"] },
+              { line: 5, title: "Shift [2] → [1]", text: "Puxa #103 para a esquerda.", qtd: 3, vec: [P102, P103, P103, null], states: ["stored", "moving", "moving", "empty"], shift: { 1: "← [2]" }, d: ["i=1", "[2]", "[1]", "Shift"] },
+              { line: 6, title: "qtd--", text: "Reduz quantidade para 2/4.", qtd: 2, vec: [P102, P103, null, null], states: ["stored", "stored", "empty", "empty"], d: ["—", "3", "2", "Retorna 1"] }
+            ]
+          },
+          final: {
+            context: { kind: "remove", text: "Alvo: #103 Carla Dias (idx 2)", meta: "Confirmado: S" },
+            steps: [
+              { line: 2, title: "Identifica #103", text: "Último pedido ativo, sem deslocamento.", qtd: 3, vec: [P101, P102, P103, null], states: ["stored", "stored", "removed", "empty"], d: ["—", "[2]", "#103", "Sem shift"] },
+              { line: 6, title: "qtd--", text: "Reduz quantidade para 2/4.", qtd: 2, vec: [P101, P102, null, null], states: ["stored", "stored", "empty", "empty"], d: ["—", "3", "2", "Retorna 1"] }
+            ]
+          },
+          posicao: {
+            context: { kind: "remove", text: "Alvo: #102 Bruno Lima (idx 1)", meta: "Confirmado: S" },
+            steps: [
+              { line: 3, title: "Identifica #102", text: "Posição 2 convertida para índice 1.", qtd: 3, vec: [P101, P102, P103, null], states: ["stored", "removed", "stored", "empty"], d: ["—", "[1]", "#102", "Alvo"] },
+              { line: 5, title: "Shift [2] → [1]", text: "Puxa #103 para a esquerda.", qtd: 3, vec: [P101, P103, P103, null], states: ["stored", "moving", "moving", "empty"], shift: { 1: "← [2]" }, d: ["i=1", "[2]", "[1]", "Shift"] },
+              { line: 6, title: "qtd--", text: "Reduz quantidade para 2/4.", qtd: 2, vec: [P101, P103, null, null], states: ["stored", "stored", "empty", "empty"], d: ["—", "3", "2", "Retorna 1"] }
+            ]
+          }
+        }
+      },
+      buscar: {
+        eyebrow: "SEÇÃO 07 · BUSCA", tag: "07 · Buscar", file: "ListaPedido.c",
+        fn: "busca_por_pedido()", status: "Sequencial", complexity: "O(n)",
+        title: "Busca por Número do Pedido",
+        description: "Compara numero_pedido até qtd - 1.",
+        code: CODE.buscar,
+        context: { kind: "info", text: "Chave: #103", meta: "Retorna índice ou -1" },
+        concepts: [
+          { title: "Reuso", text: "Também valida duplicatas na inserção." },
+          { title: "Base 0", text: "Retorna índice interno; main.c soma +1." }
+        ],
+        steps: [
+          { line: 3, title: "Varredura", text: "Percorre [0] e [1] sem encontrar #103.", qtd: 3, vec: [P101, P102, P103, null], states: ["moving", "moving", "stored", "empty"], d: ["0..1", "#103", "—", "Buscando"] },
+          { line: 4, title: "Encontrado", text: "Retorna índice 2 (posição 3).", qtd: 3, vec: [P101, P102, P103, null], states: ["stored", "stored", "inserted", "empty"], d: ["i=2", "#103", "[2]", "Retorna 2"] }
+        ]
+      },
+      listarStatus: {
+        eyebrow: "SEÇÃO 08 · LISTAGEM", tag: "08 · Listar", file: "ListaPedido.c",
+        fn: "descricao_status / imprime_pedido / imprime_lista", status: "Tabela", complexity: "O(n)",
+        title: "Listagem e Tradução de Status",
+        description: "Exibe os pedidos ativos com P, E e C traduzidos.",
+        code: CODE.listarStatus,
+        context: { kind: "info", text: "P=Pendente · E=Enviado · C=Cancelado", meta: "qtd = 3/4" },
+        concepts: [
+          { title: "Modularização", text: "imprime_lista reaproveita descricao_status." },
+          { title: "Detalhe", text: "imprime_pedido mostra os 5 campos." }
+        ],
+        steps: [
+          { line: 3, title: "descricao_status", text: "Traduz 'P', 'E' e 'C' para texto legível.", qtd: 3, vec: [P101, P102, P103, null], states: ["stored", "stored", "stored", "empty"], d: ["—", "P/E/C", "Texto", "Switch"] },
+          { line: 18, title: "imprime_lista", text: "Imprime os 3 pedidos válidos na tabela.", qtd: 3, vec: [P101, P102, P103, null], states: ["inserted", "inserted", "inserted", "empty"], d: ["0..2", "qtd=3", "MAX=4", "Listado"] }
+        ]
+      },
+      faturamento: {
+        eyebrow: "SEÇÃO 09 · FATURAMENTO", tag: "09 · Faturamento", file: "ListaPedido.c",
+        fn: "relatorio_faturamento()", status: "Extra", complexity: "O(n)",
+        title: "Relatório de Faturamento",
+        description: "Soma apenas pedidos Enviados ('E') e aponta o maior valor.",
+        code: CODE.faturamento,
+        context: { kind: "info", text: "Total 'E': R$ 450,90", meta: "Maior: #103" },
+        concepts: [
+          { title: "Filtro 'E'", text: "Pendentes e cancelados não somam." },
+          { title: "Maior valor", text: "Guarda idx_maior e chama imprime_pedido." }
+        ],
+        steps: [
+          { line: 6, title: "Soma Enviados", text: "#101 (150,90) + #103 (300,00) = R$ 450,90.", qtd: 3, vec: [P101, P102, P103, null], states: ["inserted", "stored", "inserted", "empty"], d: ["0..2", "R$ 450,90", "2 enviados", "Soma"] },
+          { line: 11, title: "Maior individual", text: "Chama imprime_pedido para #103 (R$ 300,00).", qtd: 3, vec: [P101, P102, P103, null], states: ["stored", "stored", "moving", "empty"], d: ["idx=2", "#103", "R$ 300,00", "Máximo"] }
+        ]
+      },
+      leituraSegura: {
+        eyebrow: "SEÇÃO 10 · MAIN.C", tag: "10 · Leitura", file: "main.c",
+        fn: "fgets + validações + menu", status: "Buffer", complexity: "Defensivo",
+        title: "Leitura Segura e Menu Interativo",
+        description: "Todas as funções do seu main.c preservadas sem misturar scanf.",
+        code: CODE.leituraSegura,
+        context: { kind: "info", text: "ler_linha, ler_inteiro, ler_real, ler_status", meta: "Opções 1–6" },
+        concepts: [
+          { title: "Decimal flexível", text: "Converte vírgula em ponto em ler_real." },
+          { title: "Confirmação", text: "Exige S/N antes de remover." }
+        ],
+        steps: [
+          { line: 1, title: "ler_linha", text: "Usa fgets e limpa sobras do buffer.", qtd: 3, vec: [P101, P102, P103, null], states: ["moving", "moving", "moving", "empty"], d: ["—", "stdin", "buffer", "Seguro"] },
+          { line: 7, title: "opcao_inserir / remover", text: "Valida posições e confirma exclusão.", qtd: 3, vec: [P101, P102, P103, null], states: ["stored", "stored", "stored", "empty"], d: ["—", "S/N", "TAD", "Validado"] }
+        ]
+      },
+      casosBorda: {
+        eyebrow: "SEÇÃO 11 · TESTES DE ERRO", tag: "11 · Erros", file: "ListaPedido.c",
+        fn: "Guardas defensivas", status: "Retorno 0", complexity: "O(1) / O(n)",
+        title: "Testes de Limite e Erro",
+        description: "Bloqueia lista cheia, posição inválida, duplicata e lista vazia.",
+        code: CODE.casosBorda,
+        context: { kind: "remove", text: "Retorno 0 preserva a integridade", meta: "Sem buracos" },
+        concepts: [
+          { title: "Cheia (4/4)", text: "Impede inserir o 5º pedido." },
+          { title: "Vazia (0/4)", text: "Impede remover sem elementos." }
+        ],
+        steps: [
+          { line: 1, title: "Lista cheia", text: "Retorna 0 quando qtd == MAX.", qtd: 4, vec: [P101, P102, P103, P104], states: ["removed", "removed", "removed", "removed"], d: ["4==4", "MAX", "0", "Bloqueado"] },
+          { line: 4, title: "Lista vazia", text: "Retorna 0 quando qtd == 0.", qtd: 0, vec: [null, null, null, null], states: ["empty", "empty", "empty", "empty"], d: ["0==0", "qtd", "0", "Bloqueado"] }
+        ]
+      }
+    };
+
+    const state = {
+      section: "estruturaH",
+      mode: { insercao: "inicio", remocao: "inicio" },
+      step: 0,
+      playing: false,
+      timer: null,
+      prevRects: new Map()
+    };
+
+    const getSteps = () => {
+      const s = SECTIONS[state.section];
+      return s.modes ? s.modes[state.mode[state.section]].steps : s.steps;
+    };
+
+    const getContext = () => {
+      const s = SECTIONS[state.section];
+      return s.modes ? s.modes[state.mode[state.section]].context : s.context;
+    };
+
+    function highlightC(line) {
+      const esc = line.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      const idx = esc.indexOf("//");
+      let code = idx >= 0 ? esc.slice(0, idx) : esc;
+      const com = idx >= 0 ? `<span class="tok-com">${esc.slice(idx)}</span>` : "";
+      code = code
+        .replace(/(".*?")/g, '<span class="tok-str">$1</span>')
+        .replace(/(#\w+)/g, '<span class="tok-prep">$1</span>')
+        .replace(/\b(if|else|for|switch|case|default|return|typedef|struct)\b/g, '<span class="tok-kw">$1</span>')
+        .replace(/\b(int|float|char|void|Lista|Pedido|NULL|MAX)\b/g, '<span class="tok-type">$1</span>')
+        .replace(/\b(\d+)\b/g, '<span class="tok-num">$1</span>');
+      return code + com;
+    }
+
+    function isSkippableLine(text) {
+      const t = text.trim();
+      return t === "" || t === "{" || t === "}" || t.startsWith("//");
+    }
+
+    function stopPlay() {
+      clearInterval(state.timer);
+      state.timer = null;
+      state.playing = false;
+      document.getElementById("playBtn").textContent = "▶ Animar";
+    }
+
+    function captureRects() {
+      state.prevRects.clear();
+      document.querySelectorAll("#vector .slot[data-uid]").forEach(el => {
+        state.prevRects.set(el.dataset.uid, el.getBoundingClientRect());
+      });
+    }
+
+    function playFlip() {
+      document.querySelectorAll("#vector .slot[data-uid]").forEach(el => {
+        const prev = state.prevRects.get(el.dataset.uid);
+        if (!prev) return;
+        const curr = el.getBoundingClientRect();
+        const dx = prev.left - curr.left;
+        const dy = prev.top - curr.top;
+        if (Math.abs(dx) > 1 || Math.abs(dy) > 1) {
+          el.style.transform = `translate(${dx}px, ${dy}px)`;
+          el.style.transition = "none";
+          requestAnimationFrame(() => {
+            el.style.transition = "transform 320ms cubic-bezier(0.22, 1, 0.36, 1)";
+            el.style.transform = "";
+          });
+        }
+      });
+    }
+
+    function formatBRL(v) {
+      return Number(v).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+    }
+
+    function render() {
+      const sec = SECTIONS[state.section];
+      const steps = getSteps();
+      state.step = Math.max(0, Math.min(state.step, steps.length - 1));
+      const step = steps[state.step];
+
+      document.querySelectorAll(".sidebar .nav-btn").forEach(b => b.classList.toggle("active", b.dataset.section === state.section));
+      document.querySelectorAll("#insercaoModes .mode-btn").forEach(b => b.classList.toggle("active", b.dataset.mode === state.mode.insercao));
+      document.querySelectorAll("#remocaoModes .mode-btn").forEach(b => b.classList.toggle("active", b.dataset.mode === state.mode.remocao));
+
+      document.getElementById("sectionEyebrow").textContent = sec.eyebrow;
+      document.getElementById("sectionTitle").textContent = sec.title;
+      document.getElementById("sectionDescription").textContent = sec.description;
+      document.getElementById("sectionTagPill").textContent = sec.tag;
+      document.getElementById("complexity").textContent = sec.complexity;
+      document.getElementById("fileTag").textContent = sec.file;
+      document.getElementById("functionName").textContent = sec.fn;
+      document.getElementById("statusLabel").textContent = sec.status;
+      document.getElementById("lineCounter").textContent = `Etapa ${state.step + 1} / ${steps.length}`;
+
+      const codeEl = document.getElementById("codeLines");
+      codeEl.innerHTML = sec.code.map((ln, idx) => {
+        const lineNum = idx + 1;
+        const active = lineNum === step.line && !isSkippableLine(ln);
+        const clickable = !isSkippableLine(ln) && steps.some(s => s.line === lineNum);
+        return `<div class="code-line${active ? " active" : ""}${clickable ? " clickable" : ""}" data-line="${lineNum}"><span class="line-num">${lineNum}</span><span class="line-content">${highlightC(ln) || " "}</span></div>`;
+      }).join("");
+
+      const activeEl = codeEl.querySelector(".code-line.active");
+      if (activeEl) activeEl.scrollIntoView({ block: "nearest", behavior: "smooth" });
+
+      codeEl.querySelectorAll(".code-line.clickable").forEach(el => {
+        el.addEventListener("click", () => {
+          const idx = steps.findIndex(s => s.line === Number(el.dataset.line));
+          if (idx !== -1) { stopPlay(); captureRects(); state.step = idx; render(); playFlip(); }
+        });
+      });
+
+      document.getElementById("stepTitle").textContent = step.title;
+      document.getElementById("stepExplanation").textContent = step.text;
+
+      document.getElementById("qtdValue").textContent = step.qtd;
+      document.getElementById("maxValue").textContent = MAX;
+      document.getElementById("freeValue").textContent = Math.max(0, MAX - step.qtd);
+
+      const ctx = getContext();
+      const strip = document.getElementById("contextStrip");
+      strip.className = `context-strip ${ctx.kind}`;
+      document.getElementById("contextText").textContent = ctx.text;
+      document.getElementById("contextMeta").textContent = ctx.meta;
+
+      document.getElementById("iValue").textContent = step.d[0];
+      document.getElementById("sourceValue").textContent = step.d[1];
+      document.getElementById("targetValue").textContent = step.d[2];
+      document.getElementById("moveValue").textContent = step.d[3];
+
+      document.getElementById("vector").innerHTML = step.vec.map((item, i) => {
+        const st = step.states[i] || "empty";
+        const badge = step.shift && step.shift[i];
+        if (item) {
+          return `
+            <div class="slot ${st}" data-uid="${item.uid}">
+              <div class="slot-head"><span>[${i}]</span><span class="slot-id">#${item.numero_pedido}</span></div>
+              <div>
+                <div class="slot-client">${item.cliente}</div>
+                <div class="slot-meta"><span>${formatBRL(item.valor_total)}</span><span>${item.qtd_itens} it.</span></div>
+                <div class="status-chip">${item.status_envio}</div>
+                ${badge ? `<div class="shift-badge">${badge}</div>` : ""}
+              </div>
+            </div>`;
+        }
+        return `<div class="slot empty"><div class="slot-head"><span>[${i}]</span><span>Livre</span></div><div class="slot-empty-body">Vazio</div></div>`;
+      }).join("");
+
+      document.getElementById("vectorHint").textContent = step.qtd > 0 ? `Válidos: 0..${step.qtd - 1}` : "Lista vazia";
+      document.getElementById("qtdPointer").textContent = step.qtd < MAX ? `qtd → ${step.qtd}` : "qtd → 4 (Cheia)";
+
+      document.getElementById("backBtn").disabled = state.step === 0;
+      document.getElementById("nextBtn").disabled = state.step >= steps.length - 1;
+      const pct = steps.length > 1 ? Math.round(((state.step + 1) / steps.length) * 100) : 100;
+      document.getElementById("progressBar").style.width = `${pct}%`;
+      document.getElementById("progressText").textContent = `${state.step + 1} / ${steps.length}`;
+
+      document.getElementById("concept1Title").textContent = sec.concepts[0].title;
+      document.getElementById("concept1Text").textContent = sec.concepts[0].text;
+      document.getElementById("concept2Title").textContent = sec.concepts[1].title;
+      document.getElementById("concept2Text").textContent = sec.concepts[1].text;
+    }
+
+    function advanceStep() {
+      const steps = getSteps();
+      captureRects();
+      if (state.step < steps.length - 1) { state.step++; render(); playFlip(); return; }
+      if (document.getElementById("continuousToggle").checked) {
+        const idx = ORDER.indexOf(state.section);
+        if (idx < ORDER.length - 1) { state.section = ORDER[idx + 1]; state.step = 0; render(); playFlip(); return; }
+      }
+      stopPlay();
+    }
+
+    document.querySelectorAll(".sidebar .nav-btn").forEach(btn => btn.addEventListener("click", () => {
+      stopPlay(); state.section = btn.dataset.section; state.step = 0; render();
+    }));
+    document.querySelectorAll("#insercaoModes .mode-btn").forEach(btn => btn.addEventListener("click", () => {
+      stopPlay(); state.section = "insercao"; state.mode.insercao = btn.dataset.mode; state.step = 0; render();
+    }));
+    document.querySelectorAll("#remocaoModes .mode-btn").forEach(btn => btn.addEventListener("click", () => {
+      stopPlay(); state.section = "remocao"; state.mode.remocao = btn.dataset.mode; state.step = 0; render();
+    }));
+
+    document.getElementById("nextBtn").addEventListener("click", () => { stopPlay(); advanceStep(); });
+    document.getElementById("backBtn").addEventListener("click", () => {
+      stopPlay(); if (state.step > 0) { captureRects(); state.step--; render(); playFlip(); }
+    });
+    document.getElementById("resetBtn").addEventListener("click", () => { stopPlay(); state.step = 0; render(); });
+    document.getElementById("playBtn").addEventListener("click", () => {
+      if (state.playing) { stopPlay(); return; }
+      state.playing = true;
+      document.getElementById("playBtn").textContent = "⏸ Pausar";
+      state.timer = setInterval(advanceStep, Number(document.getElementById("speedSelect").value));
+    });
+    document.getElementById("toggleSidebarBtn").addEventListener("click", () => {
+      const collapsed = document.getElementById("shell").classList.toggle("sidebar-collapsed");
+      document.getElementById("toggleSidebarBtn").textContent = collapsed ? "☰ Mostrar Menu" : "☰ Ocultar Menu";
+    });
+    document.getElementById("toggleTeamBtn").addEventListener("click", () => document.getElementById("teamDrawer").classList.toggle("open"));
+    document.getElementById("themeBtn").addEventListener("click", () => {
+      const light = document.body.getAttribute("data-theme") === "light";
+      document.body.setAttribute("data-theme", light ? "dark" : "light");
+      document.getElementById("themeBtn").textContent = light ? "☀ Tema Claro" : "☾ Tema Escuro";
+    });
+    document.getElementById("fullscreenBtn").addEventListener("click", () => {
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
+      else document.exitFullscreen().catch(() => {});
+    });
+    document.addEventListener("keydown", e => {
+      if (e.key === "ArrowRight") { e.preventDefault(); document.getElementById("nextBtn").click(); }
+      if (e.key === "ArrowLeft") { e.preventDefault(); document.getElementById("backBtn").click(); }
+      if (e.key === "r" || e.key === "R") { e.preventDefault(); document.getElementById("resetBtn").click(); }
+    });
+
+    render();
+  </script>
+</body>
+</html>
